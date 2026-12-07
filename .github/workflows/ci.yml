@@ -85,8 +85,11 @@ jobs:
           echo "Grid did not become ready" && exit 1
       - name: Allow browser sandboxes on Ubuntu 24.04
         run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - name: Find this runner's address on the Grid's network
+        id: net
+        run: echo "host=$(docker network inspect ${{ job.services.selenium.network }} -f '{{(index .IPAM.Config 0).Gateway}}')" >> "$GITHUB_OUTPUT"
       - name: Run browser tests on Grid
-        run: mvn -B -ntp test -Dgroups=browser -Dsolidground.grid.url=http://localhost:4444 -Dsolidground.browsers=chrome,firefox,edge
+        run: mvn -B -ntp test -Dgroups=browser -Dsolidground.grid.url=http://localhost:4444 -Dsolidground.browsers=chrome,firefox,edge -Dsolidground.test.host=${{ steps.net.outputs.host }}
       - name: Publish test failures
         if: always()
         uses: mikepenz/action-junit-report@v5
