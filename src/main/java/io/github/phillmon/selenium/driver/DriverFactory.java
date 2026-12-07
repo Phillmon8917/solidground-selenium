@@ -42,16 +42,7 @@ public final class DriverFactory {
         if (config.isRemote()) {
             driver = new Augmenter().augment(new RemoteWebDriver(config.getGridUrl().orElseThrow(), options));
         } else {
-            try {
-                driver = switch (config.getBrowser()) {
-                    case CHROME -> new ChromeDriver((ChromeOptions) options);
-                    case EDGE -> new EdgeDriver((EdgeOptions) options);
-                    case FIREFOX -> new FirefoxDriver((FirefoxOptions) options);
-                    case SAFARI -> new SafariDriver((SafariOptions) options);
-                };
-            } catch (org.openqa.selenium.SessionNotCreatedException e) {
-                throw explain(config, e);
-            }
+            driver = startLocal(config, options);
         }
         if (!(config.isHeadless() && config.getBrowser().isChromium())) {
             // headless Chromium takes its size from --window-size; others are sized here
@@ -155,6 +146,51 @@ public final class DriverFactory {
     private static boolean runningAsRootOnLinux() {
         return System.getProperty("os.name", "").toLowerCase(java.util.Locale.ROOT).contains("linux")
                 && "root".equals(System.getProperty("user.name"));
+    }
+
+    /**
+     * Starts a local browser, retrying up to twice when the start fails in
+     * a way that is known to be temporary on busy machines, such as the
+     * browser not being reachable yet. Other failures are reported at once.
+     */
+    private static WebDriver startLocal(DriverConfig config, AbstractDriverOptions<?> options) {
+        for (int attempt = 1; ; attempt++) {
+            try {
+                return switch (config.getBrowser()) {
+                    case CHROME -> new ChromeDriver((ChromeOptions) options);
+                    case EDGE -> new EdgeDriver((EdgeOptions) options);
+                    case FIREFOX -> new FirefoxDriver((FirefoxOptions) options);
+                    case SAFARI -> new SafariDriver((SafariOptions) options);
+                };
+            } catch (org.openqa.selenium.SessionNotCreatedException e) {
+                if (attempt >= 3 || !isTransientStartFailure(e)) {
+                    throw explain(config, e);
+                }
+                LoggerUtil.warning(config.getBrowser() + " did not start (attempt " + attempt + " of 3): "
+                        + firstLine(e.getMessage()) + "; retrying");
+                try {
+                    Thread.sleep(1000L * attempt);
+                } catch (InterruptedException interrupted) {
+                    Thread.currentThread().interrupt();
+                    throw e;
+                }
+            }
+        }
+    }
+
+    static boolean isTransientStartFailure(RuntimeException e) {
+        String message = String.valueOf(e.getMessage()).toLowerCase(java.util.Locale.ROOT);
+        return message.contains("not reachable") || message.contains("devtoolsactiveport")
+                || message.contains("timed out receiving message from renderer")
+                || message.contains("failed to read marionette port");
+    }
+
+    private static String firstLine(String message) {
+        if (message == null) {
+            return "";
+        }
+        int newline = message.indexOf('\n');
+        return newline < 0 ? message : message.substring(0, newline);
     }
 
     /**

@@ -75,4 +75,12 @@ public class DriverConfigTest {
         assertEquals(BrowserMatrix.browsers().length, 2);
         assertFalse(BrowserMatrix.configured().contains(Browser.SAFARI));
     }
+
+    @Test
+    public void onlyKnownTemporaryStartFailuresAreRetried() {
+        assertTrue(DriverFactory.isTransientStartFailure(
+                new org.openqa.selenium.SessionNotCreatedException("session not created\nfrom chrome not reachable")));
+        assertFalse(DriverFactory.isTransientStartFailure(
+                new org.openqa.selenium.SessionNotCreatedException("This version of ChromeDriver only supports Chrome 147")));
+    }
 }
