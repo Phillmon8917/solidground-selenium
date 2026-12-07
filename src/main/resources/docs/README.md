@@ -69,3 +69,12 @@ public class LoginPage extends BasePage {
   [SharedAuthState](auth/SharedAuthState.md).
 - Need a browser recording for failures? Start with
   [VideoRecorder](video/VideoRecorder.md).
+
+## New in 2.0
+
+- [driver](driver/README.md): parallel, cross-browser and Selenium Grid runs
+- [api](api/README.md): REST testing
+- [db](db/README.md): JDBC queries, stored procedures and transactions
+- [assertions](assertions/README.md): fluent and soft assertions
+- [visual](visual/README.md): visual regression
+- [a11y](a11y/README.md): accessibility checks
