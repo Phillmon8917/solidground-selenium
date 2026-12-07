@@ -115,8 +115,10 @@ public class DatabaseTest {
     @Test
     public void callsStoredFunctions() {
         db.update("create alias double_it for '" + DatabaseTest.class.getName() + ".doubleIt'");
-        Object value = db.call("double_it").returns(JDBCType.INTEGER).in(21).execute().returnValue();
+        // H2 returns a function's value as a result set; databases with OUT parameters use returns(...)
+        Object value = db.call("double_it").in(21).execute().resultSet().scalar();
         assertEquals(((Number) value).intValue(), 42);
+        assertEquals(db.call("f").returns(JDBCType.INTEGER).in(1).sql(), "{? = call f(?)}");
     }
 
     @Test

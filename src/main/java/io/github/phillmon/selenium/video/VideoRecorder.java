@@ -114,15 +114,14 @@ public class VideoRecorder implements AutoCloseable {
                 this.frameCount = 0;
 
                 devTools.createSessionIfThereIsNotOne();
-                devTools.send(Page.enable(Optional.empty()));
+                devTools.send(io.github.phillmon.selenium.utils.compat.CdpCompat.command(Page.class, "enable"));
                 devTools.addListener(Page.screencastFrame(), this::onFrame);
-                devTools.send(Page.startScreencast(
+                devTools.send(io.github.phillmon.selenium.utils.compat.CdpCompat.command(Page.class, "startScreencast",
                         Optional.of(Page.StartScreencastFormat.JPEG),
                         Optional.of(options.getQuality()),
                         Optional.ofNullable(options.getMaxWidth()),
                         Optional.ofNullable(options.getMaxHeight()),
-                        Optional.of(1)
-                ));
+                        Optional.of(1)));
 
                 recording = true;
                 LoggerUtil.info("Started video recording for '" + testName + "' -> " + currentFile);

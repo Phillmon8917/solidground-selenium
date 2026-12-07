@@ -101,6 +101,12 @@ public final class DriverFactory {
                     "--window-size=" + config.getWindowWidth() + "," + config.getWindowHeight());
         }
         options.addArguments("--disable-search-engine-choice-screen", "--no-first-run");
+        if (!config.isRemote() && runningAsRootOnLinux()) {
+            // Chromium refuses to start its sandbox as root, which is normal in Docker and CI images
+            LoggerUtil.warning("Running as root: starting Chromium without its sandbox. Run tests as a normal user "
+                    + "to keep the sandbox on.");
+            options.addArguments("--no-sandbox");
+        }
         if (DriverConfig.isCi() && !config.isRemote()) {
             // containers often have a tiny /dev/shm, which crashes Chromium
             options.addArguments("--disable-dev-shm-usage");
@@ -140,5 +146,10 @@ public final class DriverFactory {
             LoggerUtil.warning("Safari has no headless mode; starting it with a visible window");
         }
         return new SafariOptions();
+    }
+
+    private static boolean runningAsRootOnLinux() {
+        return System.getProperty("os.name", "").toLowerCase(java.util.Locale.ROOT).contains("linux")
+                && "root".equals(System.getProperty("user.name"));
     }
 }

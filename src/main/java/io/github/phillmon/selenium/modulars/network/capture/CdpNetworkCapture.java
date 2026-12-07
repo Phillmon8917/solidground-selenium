@@ -31,8 +31,7 @@ final class CdpNetworkCapture implements NetworkCapture {
     CdpNetworkCapture(WebDriver driver) {
         this.devTools = ((HasDevTools) driver).getDevTools();
         devTools.createSessionIfThereIsNotOne();
-        devTools.send(Network.enable(Optional.empty(), Optional.empty(), Optional.empty(),
-                Optional.empty(), Optional.empty()));
+        devTools.send(io.github.phillmon.selenium.utils.compat.CdpCompat.command(Network.class, "enable"));
         devTools.addListener(Network.requestWillBeSent(), event -> {
             String id = event.getRequestId().toString();
             rawIds.put(id, event.getRequestId());

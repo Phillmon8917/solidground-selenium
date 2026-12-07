@@ -132,6 +132,14 @@ public final class NetworkCaptures {
         return driver;
     }
 
+    /**
+     * @param driver a browser session
+     * @return whether it is Chrome or Edge, which support the Chrome DevTools capture
+     */
+    public static boolean isChromiumDriver(WebDriver driver) {
+        return isChromium(driver);
+    }
+
     static boolean isChromium(WebDriver driver) {
         String name = browserName(driver).toLowerCase(Locale.ROOT);
         return name.contains("chrome") || name.contains("edge") || name.equals("msedge");
