@@ -60,9 +60,45 @@ final class AuthSnapshot {
                         + "', captured from " + capturedFromUrl + "): " + e.getMessage());
             }
         }
-        writeStorage(driver, "localStorage", localStorage);
-        writeStorage(driver, "sessionStorage", sessionStorage);
+        String currentOrigin = origin(driver.getCurrentUrl());
+        String capturedOrigin = origin(capturedFromUrl);
+        if (capturedOrigin != null && capturedOrigin.equals(currentOrigin)) {
+            writeStorage(driver, "localStorage", localStorage);
+            writeStorage(driver, "sessionStorage", sessionStorage);
+        } else if (!localStorage.isEmpty() || !sessionStorage.isEmpty()) {
+            // Storage often holds bearer tokens. Writing it into another
+            // origin would hand those tokens to a site that never issued
+            // them, so it is skipped rather than risked.
+            LoggerUtil.warning("Skipped restoring web storage: the page is on " + currentOrigin
+                    + " but the auth state was captured on " + capturedOrigin
+                    + ". Pass a landing url on the same origin to restore it.");
+        }
         driver.navigate().refresh();
+    }
+
+    /**
+     * Returns the scheme, host and port of a url as one lowercase string,
+     * which is what browsers use to decide whether storage is shared, or
+     * null if the url cannot be parsed or has no host.
+     */
+    static String origin(String url) {
+        if (url == null) {
+            return null;
+        }
+        try {
+            java.net.URI uri = java.net.URI.create(url);
+            if (uri.getScheme() == null || uri.getHost() == null) {
+                return null;
+            }
+            String scheme = uri.getScheme().toLowerCase(java.util.Locale.ROOT);
+            int port = uri.getPort();
+            if (port == -1) {
+                port = "https".equals(scheme) ? 443 : "http".equals(scheme) ? 80 : -1;
+            }
+            return scheme + "://" + uri.getHost().toLowerCase(java.util.Locale.ROOT) + ":" + port;
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
     }
 
     private static Map<String, String> readStorage(WebDriver driver, String storageName) {

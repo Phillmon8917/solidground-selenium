@@ -11,7 +11,7 @@ import io.github.cdimascio.dotenv.Dotenv;
  * by a CI pipeline.
  */
 public class EnvLoader {
-    private static Dotenv dotenv = Dotenv.configure().ignoreIfMissing().load();
+    private static final Dotenv dotenv = Dotenv.configure().ignoreIfMissing().load();
     private EnvLoader(){
     }
 
@@ -60,7 +60,10 @@ public class EnvLoader {
      * @return the resolved value of the property
      */
     public static String get(String property){
-        String value = dotenv.get(property);
+        // Most specific source wins: a -D flag on the command line, then a
+        // real environment variable (what CI injects), then the local .env
+        // file used for development.
+        String value = System.getProperty(property);
         if (value != null) {
             return value;
         }
@@ -70,7 +73,7 @@ public class EnvLoader {
             return value;
         }
 
-        value = System.getProperty(property);
+        value = dotenv.get(property, null);
         if (value != null) {
             return value;
         }

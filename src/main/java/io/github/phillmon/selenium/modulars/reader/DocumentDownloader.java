@@ -40,6 +40,10 @@ public class DocumentDownloader {
     private final WebDriver driver;
     private final Path defaultDirectory;
     private final Duration requestTimeout;
+    private final long maxDownloadBytes;
+
+    /** Downloads larger than this are refused unless a different limit is given: 200 MB. */
+    public static final long DEFAULT_MAX_DOWNLOAD_BYTES = 200L * 1024 * 1024;
 
     /**
      * Creates the downloader using the system's temp folder as the
@@ -78,9 +82,28 @@ public class DocumentDownloader {
      * @param requestTimeout   how long to wait for a download request to complete
      */
     public DocumentDownloader(WebDriver driver, Path defaultDirectory, Duration requestTimeout) {
+        this(driver, defaultDirectory, requestTimeout, DEFAULT_MAX_DOWNLOAD_BYTES);
+    }
+
+    /**
+     * Creates the downloader with a custom default download directory,
+     * request timeout and maximum download size. A download that grows
+     * past the maximum is stopped and its partial file removed, so a
+     * misbehaving or hostile server cannot fill the disk.
+     *
+     * @param driver           the WebDriver for the current browser session
+     * @param defaultDirectory the folder documents should be saved into by default
+     * @param requestTimeout   how long to wait for a download request to complete
+     * @param maxDownloadBytes the largest download accepted, in bytes
+     */
+    public DocumentDownloader(WebDriver driver, Path defaultDirectory, Duration requestTimeout, long maxDownloadBytes) {
+        if (maxDownloadBytes <= 0) {
+            throw new IllegalArgumentException("maxDownloadBytes must be positive");
+        }
         this.driver = driver;
         this.defaultDirectory = defaultDirectory;
         this.requestTimeout = TimeoutUtil.adjust(requestTimeout);
+        this.maxDownloadBytes = maxDownloadBytes;
         createDirectory(defaultDirectory);
     }
 
@@ -156,7 +179,7 @@ public class DocumentDownloader {
 
         driver.switchTo().window(newHandle);
         String url = driver.getCurrentUrl();
-        LoggerUtil.info(methodName + " captured document url from new tab: " + url);
+        LoggerUtil.info(methodName + " captured document url from new tab: " + redact(url));
 
         if (source.isCloseTabAfterCapture()) {
             driver.close();
@@ -189,21 +212,28 @@ public class DocumentDownloader {
                 requestBuilder.header("Cookie", cookieHeader);
             }
 
-            HttpResponse<byte[]> response = client.send(requestBuilder.build(), HttpResponse.BodyHandlers.ofByteArray());
+            HttpResponse<java.io.InputStream> response =
+                    client.send(requestBuilder.build(), HttpResponse.BodyHandlers.ofInputStream());
 
-            if (response.statusCode() < 200 || response.statusCode() >= 300) {
-                throw new ReaderException(methodName + " - failed to fetch document: HTTP "
-                        + response.statusCode() + " for url: " + url);
+            try (java.io.InputStream body = response.body()) {
+                if (response.statusCode() < 200 || response.statusCode() >= 300) {
+                    throw new ReaderException(methodName + " - failed to fetch document: HTTP "
+                            + response.statusCode() + " for url: " + redact(url));
+                }
+                long declared = response.headers().firstValueAsLong("Content-Length").orElse(-1L);
+                if (declared > maxDownloadBytes) {
+                    throw new ReaderException(methodName + " - document is " + declared
+                            + " bytes, larger than the " + maxDownloadBytes + " byte limit: " + redact(url));
+                }
+                createOwnerOnlyFile(targetPath);
+                copyWithLimit(body, targetPath, methodName, url);
             }
-
-            Files.write(targetPath, response.body());
-            restrictToOwnerOnly(targetPath, methodName);
             LoggerUtil.info(methodName + " downloaded document to: " + targetPath);
         } catch (IOException | InterruptedException e) {
             if (e instanceof InterruptedException) {
                 Thread.currentThread().interrupt();
             }
-            throw new ReaderException(methodName + " - failed to download document from url: " + url, e);
+            throw new ReaderException(methodName + " - failed to download document from url: " + redact(url), e);
         }
     }
 
@@ -220,13 +250,19 @@ public class DocumentDownloader {
     private String buildCookieHeader(String url, String methodName) {
         if (!isSameHostAsBrowser(url)) {
             LoggerUtil.warning(methodName + " - download url's host differs from the browser's "
-                    + "current host; not forwarding session cookies to avoid leaking them to a "
-                    + "different origin: " + url);
+                    + "current origin; not forwarding session cookies to avoid leaking them to a "
+                    + "different origin: " + redact(url));
             return "";
         }
 
+        URI target = URI.create(url);
+        boolean secureTarget = "https".equalsIgnoreCase(target.getScheme());
+        String path = target.getRawPath() == null || target.getRawPath().isEmpty() ? "/" : target.getRawPath();
         List<Cookie> cookies = new ArrayList<>(driver.manage().getCookies());
         return cookies.stream()
+                .filter(cookie -> secureTarget || !cookie.isSecure())
+                .filter(cookie -> cookie.getExpiry() == null || cookie.getExpiry().after(new java.util.Date()))
+                .filter(cookie -> pathMatches(path, cookie.getPath()))
                 .map(cookie -> cookie.getName() + "=" + cookie.getValue())
                 .collect(Collectors.joining("; "));
     }
@@ -240,32 +276,86 @@ public class DocumentDownloader {
      */
     private boolean isSameHostAsBrowser(String url) {
         try {
-            String targetHost = URI.create(url).getHost();
-            String browserHost = URI.create(driver.getCurrentUrl()).getHost();
-            return targetHost != null && targetHost.equalsIgnoreCase(browserHost);
+            URI target = URI.create(url);
+            URI browser = URI.create(driver.getCurrentUrl());
+            if (target.getHost() == null || !target.getHost().equalsIgnoreCase(browser.getHost())) {
+                return false;
+            }
+            // Never downgrade: a session opened over https must not have its
+            // cookies sent to a plain http url, where they travel unencrypted.
+            String targetScheme = String.valueOf(target.getScheme()).toLowerCase(java.util.Locale.ROOT);
+            String browserScheme = String.valueOf(browser.getScheme()).toLowerCase(java.util.Locale.ROOT);
+            if (!targetScheme.equals(browserScheme)) {
+                return false;
+            }
+            return effectivePort(target) == effectivePort(browser);
         } catch (IllegalArgumentException e) {
             return false;
         }
     }
 
-    /**
-     * Restricts a downloaded file to be readable and writable only by its
-     * owner, on platforms that support POSIX file permissions, since a
-     * downloaded document may contain sensitive data and should not be
-     * left readable by other users on a shared machine. Does nothing on
-     * platforms without POSIX permissions (such as Windows), and only
-     * logs a warning rather than failing the download if the permissions
-     * cannot be changed.
-     */
-    private void restrictToOwnerOnly(Path file, String methodName) {
-        if (!SUPPORTS_POSIX_PERMISSIONS) {
-            return;
+    private static int effectivePort(URI uri) {
+        if (uri.getPort() != -1) {
+            return uri.getPort();
         }
-        try {
-            Files.setPosixFilePermissions(file, PosixFilePermissions.fromString("rw-------"));
-        } catch (IOException e) {
-            LoggerUtil.warning(methodName + " - could not restrict permissions on downloaded file "
-                    + file + ": " + e.getMessage());
+        return "https".equalsIgnoreCase(uri.getScheme()) ? 443 : 80;
+    }
+
+    /** Applies the RFC 6265 path-match rule so cookies scoped to one path are not sent to another. */
+    static boolean pathMatches(String requestPath, String cookiePath) {
+        if (cookiePath == null || cookiePath.isEmpty() || cookiePath.equals("/")) {
+            return true;
+        }
+        if (requestPath.equals(cookiePath)) {
+            return true;
+        }
+        return requestPath.startsWith(cookiePath)
+                && (cookiePath.endsWith("/") || requestPath.charAt(cookiePath.length()) == '/');
+    }
+
+    /** Removes the query string and fragment, which often carry tokens, before a url is logged. */
+    static String redact(String url) {
+        if (url == null) {
+            return null;
+        }
+        int cut = url.length();
+        int q = url.indexOf('?');
+        int h = url.indexOf('#');
+        if (q >= 0) cut = Math.min(cut, q);
+        if (h >= 0) cut = Math.min(cut, h);
+        return cut < url.length() ? url.substring(0, cut) + "?[redacted]" : url;
+    }
+
+    /**
+     * Creates the target file with owner-only permissions from the start,
+     * where POSIX permissions exist, so there is no moment when another
+     * user on the machine could read it.
+     */
+    private void createOwnerOnlyFile(Path file) throws IOException {
+        if (SUPPORTS_POSIX_PERMISSIONS) {
+            Files.createFile(file, PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rw-------")));
+        } else {
+            Files.createFile(file);
+        }
+    }
+
+    /** Streams the body to disk, stopping and deleting the file once it passes the size limit. */
+    private void copyWithLimit(java.io.InputStream in, Path target, String methodName, String url) throws IOException {
+        byte[] buffer = new byte[64 * 1024];
+        long total = 0;
+        try (java.io.OutputStream out = Files.newOutputStream(target, java.nio.file.StandardOpenOption.WRITE)) {
+            int read;
+            while ((read = in.read(buffer)) != -1) {
+                total += read;
+                if (total > maxDownloadBytes) {
+                    throw new ReaderException(methodName + " - download passed the " + maxDownloadBytes
+                            + " byte limit: " + redact(url));
+                }
+                out.write(buffer, 0, read);
+            }
+        } catch (IOException | RuntimeException e) {
+            Files.deleteIfExists(target);
+            throw e;
         }
     }
 
