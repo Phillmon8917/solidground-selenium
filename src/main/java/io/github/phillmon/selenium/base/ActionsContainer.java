@@ -49,6 +49,7 @@ public class ActionsContainer {
     public final SmartWaitActions waitActions;
     /** Switch/checkbox style toggle elements. */
     public final ToggleActions toggleActions;
+    private final WebDriver driver;
 
     /**
      * Creates every action group using the default options. Expects a
@@ -78,6 +79,7 @@ public class ActionsContainer {
             throw new IllegalArgumentException("options must not be null");
         }
 
+        this.driver = driver;
         DocumentDownloader downloader = options.createDocumentDownloader(driver);
 
         this.assertionActions = new AssertionActions(options.createSoftAssert());
@@ -114,6 +116,26 @@ public class ActionsContainer {
      * container is no longer needed, so long-lived resources are not held
      * onto for the rest of the browser session.
      */
+    /**
+     * Starts an API request that reuses this browser's login, sending its
+     * cookies only to the origin the browser has open.
+     *
+     * @return a new request; set a base uri or pass an absolute url
+     */
+    public io.github.phillmon.selenium.api.ApiRequest api() {
+        return io.github.phillmon.selenium.api.Api.given().cookiesFrom(driver);
+    }
+
+    /** @return a visual regression check on this page */
+    public io.github.phillmon.selenium.visual.VisualCheck visual() {
+        return io.github.phillmon.selenium.visual.VisualCheck.on(driver);
+    }
+
+    /** @return an accessibility (axe-core) check on this page */
+    public io.github.phillmon.selenium.a11y.AccessibilityCheck accessibility() {
+        return io.github.phillmon.selenium.a11y.AccessibilityCheck.on(driver);
+    }
+
     public void close() {
         networkActions.close();
     }
