@@ -54,15 +54,17 @@ public class NetworkCaptureModesRealBrowserTest {
         if (server != null) server.stop(0);
     }
 
-    @DataProvider
+    @DataProvider(parallel = false)
     public Object[][] modes() {
         if (driver == null) {
             return new Object[0][];   // the class was skipped, for example on Grid
         }
         boolean chromium = NetworkCaptures.isChromiumDriver(driver);
         return chromium
-                ? new Object[][]{{NetworkCaptures.Mode.CDP}, {NetworkCaptures.Mode.BIDI}, {NetworkCaptures.Mode.IN_PAGE}, {NetworkCaptures.Mode.AUTO}}
-                : new Object[][]{{NetworkCaptures.Mode.BIDI}, {NetworkCaptures.Mode.IN_PAGE}, {NetworkCaptures.Mode.AUTO}};
+                // in-page first: the BiDi mode installs the recorder as a preload script, which would hide
+                // a broken in-page install in later runs on the same browser
+                ? new Object[][]{{NetworkCaptures.Mode.IN_PAGE}, {NetworkCaptures.Mode.CDP}, {NetworkCaptures.Mode.BIDI}, {NetworkCaptures.Mode.AUTO}}
+                : new Object[][]{{NetworkCaptures.Mode.IN_PAGE}, {NetworkCaptures.Mode.BIDI}, {NetworkCaptures.Mode.AUTO}};
     }
 
     @Test(dataProvider = "modes")

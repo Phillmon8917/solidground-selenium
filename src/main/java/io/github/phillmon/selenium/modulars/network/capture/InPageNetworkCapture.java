@@ -62,6 +62,8 @@ final class InPageNetworkCapture implements NetworkCapture {
             + "}"
             + "}";
 
+    private static final org.openqa.selenium.json.Json JSON = new org.openqa.selenium.json.Json();
+
     private final JavascriptExecutor js;
 
     InPageNetworkCapture(WebDriver driver) {
@@ -75,11 +77,31 @@ final class InPageNetworkCapture implements NetworkCapture {
     /** Installs the recorder on the current page if it is not there yet, for example after a navigation. */
     void install() {
         try {
-            js.executeScript("(" + RECORDER + ")();");
+            js.executeScript(INSTALL, "(" + RECORDER + ")();");
         } catch (RuntimeException ignored) {
             // a page that is mid-navigation rejects scripts; the next read retries
         }
     }
+
+    /**
+     * The page's own window. Firefox runs WebDriver scripts in an isolated
+     * sandbox whose window changes are invisible to the page, so the page
+     * window is reached through wrappedJSObject there; other browsers run
+     * scripts in the page already.
+     */
+    private static final String PAGE_WINDOW = "var w = window.wrappedJSObject || window;";
+
+    /**
+     * Adds the recorder as a script element, so it runs in the page's own
+     * context in every browser. If the page's Content-Security-Policy
+     * blocks inline scripts, it falls back to running the recorder
+     * directly, which works wherever scripts already run in the page.
+     */
+    private static final String INSTALL = PAGE_WINDOW
+            + "if (w.__solidGroundNet) { return; }"
+            + "try { var s = document.createElement('script'); s.textContent = arguments[0];"
+            + "  (document.head || document.documentElement).appendChild(s); s.remove(); } catch (e) {}"
+            + "if (!w.__solidGroundNet) { (0, eval)(arguments[0]); }";
 
     @Override
     public String name() {
@@ -133,7 +155,9 @@ final class InPageNetworkCapture implements NetworkCapture {
     @SuppressWarnings("unchecked")
     private List<Map<String, Object>> readEntries() {
         try {
-            Object raw = js.executeScript("return window.__solidGroundNet ? window.__solidGroundNet.entries : [];");
+            Object json = js.executeScript(PAGE_WINDOW
+                    + "return JSON.stringify(w.__solidGroundNet ? w.__solidGroundNet.entries : []);");
+            Object raw = json == null ? List.of() : JSON.toType(json.toString(), Object.class);
             if (raw instanceof List<?> list) {
                 List<Map<String, Object>> entries = new ArrayList<>();
                 for (Object item : list) {
@@ -157,7 +181,7 @@ final class InPageNetworkCapture implements NetworkCapture {
     @Override
     public void clear() {
         try {
-            js.executeScript("if (window.__solidGroundNet) { window.__solidGroundNet.entries.length = 0; }");
+            js.executeScript(PAGE_WINDOW + "if (w.__solidGroundNet) { w.__solidGroundNet.entries.length = 0; }");
         } catch (RuntimeException ignored) {
             // nothing to clear on a page that is gone
         }
