@@ -47,4 +47,15 @@ public class AllureReporter implements TestReporter {
     public void error(String message, Throwable throwable) {
         Allure.addAttachment("ERROR", message + "\n\n" + throwable.getMessage());
     }
+
+    /**
+     * Attaches a PNG image to the current Allure step. Kept here so that
+     * classes which may run without Allure never refer to it directly.
+     *
+     * @param name  the attachment name
+     * @param image the PNG bytes
+     */
+    public static void attachPng(String name, byte[] image) {
+        Allure.addAttachment(name, "image/png", new java.io.ByteArrayInputStream(image), "png");
+    }
 }

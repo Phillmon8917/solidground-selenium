@@ -17,15 +17,15 @@ reader only implements `extractText` for its own file format.
 ## Usage example
 
 All the methods below are inherited by every concrete reader, so this
-example works identically for `modulars.reader.pdfActions`,
-`.excelActions`, `.textActions`, or `.wordActions`:
+example works identically for `modulars.reader.pdfActions()`,
+`.excelActions()`, `.textActions()`, or `.wordActions()`:
 
 ```java
 DocumentSource invoice = DocumentSource.fromNewTab(() ->
         modulars.elementActions.click(downloadInvoiceLink, "download invoice link", "downloadInvoice"));
 
-modulars.reader.pdfActions.assertContainsText(invoice, "Invoice Total", "downloadInvoice");
-modulars.reader.pdfActions.assertContainsAllTexts(invoice, List.of("Invoice Total", "Due Date"), "downloadInvoice");
+modulars.reader.pdfActions().assertContainsText(invoice, "Invoice Total", "downloadInvoice");
+modulars.reader.pdfActions().assertContainsAllTexts(invoice, List.of("Invoice Total", "Due Date"), "downloadInvoice");
 ```
 
 ## Methods

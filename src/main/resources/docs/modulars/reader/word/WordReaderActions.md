@@ -11,7 +11,7 @@ which supplies `download`, `readText`, and the `assert*` methods.
 
 - [AbstractDocumentReaderActions](../AbstractDocumentReaderActions.md) — parent class supplying the download/read/assert methods.
 - [DocumentSource](../DocumentSource.md) — describes where the document comes from.
-- [ReaderActionsContainer](../../../base/ReaderActionsContainer.md) — exposes this as `modulars.reader.wordActions`.
+- [ReaderActionsContainer](../../../base/ReaderActionsContainer.md) — exposes this as `modulars.reader.wordActions()`.
 
 ## Usage example
 
@@ -19,7 +19,7 @@ which supplies `download`, `readText`, and the `assert*` methods.
 DocumentSource contract = DocumentSource.fromNewTab(() ->
         modulars.elementActions.click(downloadContractLink, "download contract link", "downloadContract"));
 
-modulars.reader.wordActions.assertContainsAllTexts(contract,
+modulars.reader.wordActions().assertContainsAllTexts(contract,
         List.of("Terms and Conditions", "Signature"), "downloadContract");
 ```
 

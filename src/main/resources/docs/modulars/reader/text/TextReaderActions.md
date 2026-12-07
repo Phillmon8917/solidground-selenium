@@ -11,13 +11,13 @@ which supplies `download`, `readText`, and the `assert*` methods.
 
 - [AbstractDocumentReaderActions](../AbstractDocumentReaderActions.md) — parent class supplying the download/read/assert methods.
 - [DocumentSource](../DocumentSource.md) — describes where the text file comes from.
-- [ReaderActionsContainer](../../../base/ReaderActionsContainer.md) — exposes this as `modulars.reader.textActions`.
+- [ReaderActionsContainer](../../../base/ReaderActionsContainer.md) — exposes this as `modulars.reader.textActions()`.
 
 ## Usage example
 
 ```java
 DocumentSource exportedLog = DocumentSource.fromUrl(EnvLoader.getUrl() + "/logs/export.log");
-modulars.reader.textActions.assertContainsText(exportedLog, "Export completed", "verifyExportLog");
+modulars.reader.textActions().assertContainsText(exportedLog, "Export completed", "verifyExportLog");
 ```
 
 Using a custom extension for a text-based format other than `.txt`:

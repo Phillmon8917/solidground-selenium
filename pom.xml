@@ -6,12 +6,12 @@
 
     <groupId>io.github.phillmon8917</groupId>
     <artifactId>solidground-selenium</artifactId>
-    <version>1.1.0</version>
+    <version>2.0.0</version>
     <packaging>jar</packaging>
 
     <name>SolidGround Selenium</name>
-    <description>A Selenium automation library focused on reducing test flakiness</description>
-    <url>https://github.com/Phillmon8917/solidground-selenium</url>
+    <description>Flake-resistant Selenium for Java: cross-browser and Grid-ready page actions, network validation, REST, JDBC, visual and accessibility checks</description>
+    <url>https://github.com/phillmon8917/solidground-selenium</url>
 
     <licenses>
         <license>
@@ -28,86 +28,105 @@
     </developers>
 
     <scm>
-        <connection>scm:git:https://github.com/Phillmon8917/solidground-selenium.git</connection>
-        <developerConnection>scm:git:https://github.com/Phillmon8917/solidground-selenium.git</developerConnection>
-        <url>https://github.com/Phillmon8917/solidground-selenium</url>
+        <connection>scm:git:https://github.com/phillmon8917/solidground-selenium.git</connection>
+        <developerConnection>scm:git:https://github.com/phillmon8917/solidground-selenium.git</developerConnection>
+        <url>https://github.com/phillmon8917/solidground-selenium</url>
     </scm>
 
     <properties>
-        <maven.compiler.source>17</maven.compiler.source>
-        <maven.compiler.target>17</maven.compiler.target>
+        <maven.compiler.release>17</maven.compiler.release>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <project.build.outputTimestamp>2026-12-07T00:00:00Z</project.build.outputTimestamp>
+
+        <!--
+          Selenium is "provided": your project's own Selenium version is the one that runs.
+          SolidGround is built and tested against this version and supports 4.30 and newer;
+          features that need newer Selenium APIs detect them at run time and fall back.
+        -->
+        <selenium.version>4.51.0</selenium.version>
+        <testng.version>7.12.0</testng.version>
+        <slf4j.version>2.0.17</slf4j.version>
+        <dotenv.version>3.2.0</dotenv.version>
+        <allure.version>2.35.3</allure.version>
+        <pdfbox.version>3.0.8</pdfbox.version>
+        <poi.version>5.5.1</poi.version>
+        <monte.version>17.2.1</monte.version>
+        <h2.version>2.3.232</h2.version>
     </properties>
 
     <dependencies>
+        <!-- Provided by your project, so there is never a second Selenium on the classpath. -->
         <dependency>
             <groupId>org.seleniumhq.selenium</groupId>
             <artifactId>selenium-java</artifactId>
-            <version>4.45.0</version>
+            <version>${selenium.version}</version>
             <scope>provided</scope>
         </dependency>
-
         <dependency>
             <groupId>org.seleniumhq.selenium</groupId>
             <artifactId>selenium-devtools-latest</artifactId>
-            <version>4.45.0</version>
+            <version>${selenium.version}</version>
             <scope>provided</scope>
         </dependency>
 
+        <!-- Core: always needed. -->
         <dependency>
             <groupId>org.testng</groupId>
             <artifactId>testng</artifactId>
-            <version>7.12.0</version>
-            <scope>compile</scope>
+            <version>${testng.version}</version>
         </dependency>
-
         <dependency>
             <groupId>io.github.cdimascio</groupId>
             <artifactId>dotenv-java</artifactId>
-            <version>3.2.0</version>
-            <scope>compile</scope>
+            <version>${dotenv.version}</version>
         </dependency>
-
         <dependency>
             <groupId>org.slf4j</groupId>
             <artifactId>slf4j-api</artifactId>
-            <version>2.0.17</version>
-            <scope>compile</scope>
+            <version>${slf4j.version}</version>
         </dependency>
 
+        <!--
+          Optional: add only the ones you use, at the version you want.
+          SolidGround names the missing dependency if you use a feature without it.
+        -->
         <dependency>
             <groupId>io.qameta.allure</groupId>
             <artifactId>allure-testng</artifactId>
-            <version>2.35.3</version>
-            <scope>compile</scope>
+            <version>${allure.version}</version>
+            <optional>true</optional>
         </dependency>
-
         <dependency>
             <groupId>org.apache.pdfbox</groupId>
             <artifactId>pdfbox</artifactId>
-            <version>3.0.7</version>
-            <scope>compile</scope>
+            <version>${pdfbox.version}</version>
+            <optional>true</optional>
         </dependency>
-
         <dependency>
             <groupId>org.apache.poi</groupId>
             <artifactId>poi</artifactId>
-            <version>5.5.1</version>
-            <scope>compile</scope>
+            <version>${poi.version}</version>
+            <optional>true</optional>
         </dependency>
-
         <dependency>
             <groupId>org.apache.poi</groupId>
             <artifactId>poi-ooxml</artifactId>
-            <version>5.5.1</version>
-            <scope>compile</scope>
+            <version>${poi.version}</version>
+            <optional>true</optional>
         </dependency>
-
         <dependency>
             <groupId>ch.randelshofer</groupId>
             <artifactId>org.monte.media</artifactId>
-            <version>17.2.1</version>
-            <scope>compile</scope>
+            <version>${monte.version}</version>
+            <optional>true</optional>
+        </dependency>
+
+        <!-- Tests only. -->
+        <dependency>
+            <groupId>com.h2database</groupId>
+            <artifactId>h2</artifactId>
+            <version>${h2.version}</version>
+            <scope>test</scope>
         </dependency>
     </dependencies>
 
@@ -115,10 +134,58 @@
         <plugins>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-enforcer-plugin</artifactId>
+                <version>3.5.0</version>
+                <executions>
+                    <execution>
+                        <id>enforce</id>
+                        <goals>
+                            <goal>enforce</goal>
+                        </goals>
+                        <configuration>
+                            <rules>
+                                <requireJavaVersion>
+                                    <version>[17,)</version>
+                                </requireJavaVersion>
+                                <requireMavenVersion>
+                                    <version>[3.6.3,)</version>
+                                </requireMavenVersion>
+                                <banDuplicatePomDependencyVersions/>
+                            </rules>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <version>3.13.0</version>
+                <configuration>
+                    <release>17</release>
+                    <compilerArgs>
+                        <arg>-Xlint:all,-processing,-serial</arg>
+                    </compilerArgs>
+                </configuration>
+            </plugin>
+
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <version>3.5.2</version>
+                <configuration>
+                    <!-- Real-browser tests run with -Dgroups=browser; the default build needs no browser. -->
+                    <excludedGroups>${solidground.excludedGroups}</excludedGroups>
+                </configuration>
+            </plugin>
+
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-source-plugin</artifactId>
                 <version>3.3.1</version>
                 <executions>
                     <execution>
+                        <id>attach-sources</id>
                         <goals>
                             <goal>jar-no-fork</goal>
                         </goals>
@@ -129,9 +196,13 @@
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-javadoc-plugin</artifactId>
-                <version>3.10.1</version>
+                <version>3.11.2</version>
+                <configuration>
+                    <doclint>all,-missing</doclint>
+                </configuration>
                 <executions>
                     <execution>
+                        <id>attach-javadocs</id>
                         <goals>
                             <goal>jar</goal>
                         </goals>
@@ -142,7 +213,7 @@
             <plugin>
                 <groupId>org.sonatype.central</groupId>
                 <artifactId>central-publishing-maven-plugin</artifactId>
-                <version>0.6.0</version>
+                <version>0.7.0</version>
                 <extensions>true</extensions>
                 <configuration>
                     <publishingServerId>central</publishingServerId>
@@ -152,6 +223,47 @@
     </build>
 
     <profiles>
+        <profile>
+            <id>default-test-groups</id>
+            <activation>
+                <property>
+                    <name>!groups</name>
+                </property>
+            </activation>
+            <properties>
+                <solidground.excludedGroups>browser</solidground.excludedGroups>
+            </properties>
+        </profile>
+
+        <!-- mvn -Psecurity verify : fails the build on any dependency with a CVSS 7+ vulnerability. -->
+        <profile>
+            <id>security</id>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.owasp</groupId>
+                        <artifactId>dependency-check-maven</artifactId>
+                        <version>12.1.0</version>
+                        <configuration>
+                            <failBuildOnCVSS>7</failBuildOnCVSS>
+                            <nvdApiKeyEnvironmentVariable>NVD_API_KEY</nvdApiKeyEnvironmentVariable>
+                            <formats>
+                                <format>HTML</format>
+                                <format>SARIF</format>
+                            </formats>
+                        </configuration>
+                        <executions>
+                            <execution>
+                                <goals>
+                                    <goal>check</goal>
+                                </goals>
+                            </execution>
+                        </executions>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+
         <profile>
             <id>release</id>
             <build>

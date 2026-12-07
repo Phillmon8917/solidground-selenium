@@ -12,7 +12,7 @@ which supplies `download`, `readText`, and the `assert*` methods.
 - [AbstractDocumentReaderActions](../AbstractDocumentReaderActions.md) — parent class supplying the download/read/assert methods.
 - [DocumentSource](../DocumentSource.md) — describes where the workbook comes from.
 - [DocumentDownloader](../DocumentDownloader.md) — used internally to fetch the file.
-- [ReaderActionsContainer](../../../base/ReaderActionsContainer.md) — exposes this as `modulars.reader.excelActions`.
+- [ReaderActionsContainer](../../../base/ReaderActionsContainer.md) — exposes this as `modulars.reader.excelActions()`.
 
 ## Usage example
 
@@ -20,9 +20,9 @@ which supplies `download`, `readText`, and the `assert*` methods.
 DocumentSource export = DocumentSource.fromNewTab(() ->
         modulars.elementActions.click(exportToExcelButton, "export to excel button", "exportOrders"));
 
-modulars.reader.excelActions.assertContainsText(export, "Order #1029", "exportOrders");
+modulars.reader.excelActions().assertContainsText(export, "Order #1029", "exportOrders");
 
-String content = modulars.reader.excelActions.readText(export, "exportOrders");
+String content = modulars.reader.excelActions().readText(export, "exportOrders");
 ```
 
 ## Constructor

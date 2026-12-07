@@ -71,6 +71,7 @@ public class VideoRecorder implements AutoCloseable {
         if (options == null) {
             throw new IllegalArgumentException("options must not be null");
         }
+        io.github.phillmon.selenium.utils.features.Features.MONTE.require();
         WebDriver target = driver;
         if (target instanceof org.openqa.selenium.remote.RemoteWebDriver && !(target instanceof HasDevTools)) {
             try {

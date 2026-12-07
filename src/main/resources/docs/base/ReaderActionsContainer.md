@@ -18,7 +18,7 @@ creates one of these and exposes it as `modulars.reader`.
 DocumentSource invoice = DocumentSource.fromNewTab(() ->
         modulars.elementActions.click(downloadInvoiceLink, "download invoice link", "downloadInvoice"));
 
-modulars.reader.pdfActions.assertContainsText(invoice, "Invoice Total", "downloadInvoice");
+modulars.reader.pdfActions().assertContainsText(invoice, "Invoice Total", "downloadInvoice");
 ```
 
 ## Fields

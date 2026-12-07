@@ -32,7 +32,10 @@ public final class LoggerUtil {
     private static final Path LOG_DIRECTORY = Paths.get("target", "logs");
 
     private static final ThreadLocal<List<TestReporter>> reporters =
-            ThreadLocal.withInitial(() -> new CopyOnWriteArrayList<>(List.of(new AllureReporter())));
+            ThreadLocal.withInitial(() -> new CopyOnWriteArrayList<>(
+                    io.github.phillmon.selenium.utils.features.Features.ALLURE.isPresent()
+                            ? List.of(new AllureReporter())
+                            : List.of()));
 
     private static final ThreadLocal<Path> logFile = ThreadLocal.withInitial(LoggerUtil::createLogFileForCurrentThread);
 

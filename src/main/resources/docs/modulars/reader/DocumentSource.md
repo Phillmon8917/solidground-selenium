@@ -29,7 +29,7 @@ DocumentSource fromNewTab = DocumentSource.fromNewTab(() ->
 // A file that was already saved to disk by an earlier step:
 DocumentSource fromPath = DocumentSource.fromPath(Path.of("build/downloads/invoice.pdf"));
 
-modulars.reader.pdfActions.assertContainsText(fromNewTab, "Invoice Total", "downloadInvoice");
+modulars.reader.pdfActions().assertContainsText(fromNewTab, "Invoice Total", "downloadInvoice");
 ```
 
 ## Static factories
