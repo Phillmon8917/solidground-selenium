@@ -46,15 +46,17 @@ public class CrossBrowserSmokeTest {
         WebDriver driver = SolidDriver.get();
         driver.get(PAGE);
         try (NetworkCapture capture = NetworkCaptures.open(driver, NetworkCaptures.Mode.IN_PAGE)) {
+            // a blob: url is same-origin in every browser; Firefox restricts fetching data: urls from data: pages
             ((JavascriptExecutor) driver).executeScript(
-                    "fetch('data:application/json,%7B%22ok%22%3Atrue%7D').then(r => r.text());");
+                    "var u = URL.createObjectURL(new Blob(['{\"ok\":true}'], {type: 'application/json'}));"
+                    + "fetch(u).then(r => r.text());");
             Optional<CapturedExchange> seen = Optional.empty();
             for (int i = 0; i < 20 && seen.isEmpty(); i++) {
                 Thread.sleep(100);
                 List<CapturedExchange> exchanges = capture.exchanges();
                 seen = exchanges.stream().filter(e -> e.getStatus() == 200).findFirst();
             }
-            assertTrue(seen.isPresent(), "fetch was not recorded in " + browser);
+            assertTrue(seen.isPresent(), "fetch was not recorded in " + browser + "; saw " + capture.exchanges());
             Optional<String> body = Optional.empty();
             for (int i = 0; i < 20 && body.isEmpty(); i++) {
                 body = capture.body(seen.get());

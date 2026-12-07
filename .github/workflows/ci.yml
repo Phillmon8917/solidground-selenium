@@ -46,6 +46,8 @@ jobs:
           distribution: temurin
           java-version: 21
           cache: maven
+      - name: Allow browser sandboxes on Ubuntu 24.04
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
       - name: Run browser tests
         run: mvn -B -ntp test -Dgroups=browser -Dsolidground.browser=${{ matrix.browser }} -Dsolidground.headless=true
       - name: Publish test failures
@@ -81,6 +83,8 @@ jobs:
             sleep 2
           done
           echo "Grid did not become ready" && exit 1
+      - name: Allow browser sandboxes on Ubuntu 24.04
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
       - name: Run browser tests on Grid
         run: mvn -B -ntp test -Dgroups=browser -Dsolidground.grid.url=http://localhost:4444 -Dsolidground.browsers=chrome,firefox,edge
       - name: Publish test failures

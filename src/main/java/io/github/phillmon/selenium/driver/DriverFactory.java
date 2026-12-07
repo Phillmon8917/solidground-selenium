@@ -42,12 +42,16 @@ public final class DriverFactory {
         if (config.isRemote()) {
             driver = new Augmenter().augment(new RemoteWebDriver(config.getGridUrl().orElseThrow(), options));
         } else {
-            driver = switch (config.getBrowser()) {
-                case CHROME -> new ChromeDriver((ChromeOptions) options);
-                case EDGE -> new EdgeDriver((EdgeOptions) options);
-                case FIREFOX -> new FirefoxDriver((FirefoxOptions) options);
-                case SAFARI -> new SafariDriver((SafariOptions) options);
-            };
+            try {
+                driver = switch (config.getBrowser()) {
+                    case CHROME -> new ChromeDriver((ChromeOptions) options);
+                    case EDGE -> new EdgeDriver((EdgeOptions) options);
+                    case FIREFOX -> new FirefoxDriver((FirefoxOptions) options);
+                    case SAFARI -> new SafariDriver((SafariOptions) options);
+                };
+            } catch (org.openqa.selenium.SessionNotCreatedException e) {
+                throw explain(config, e);
+            }
         }
         if (!(config.isHeadless() && config.getBrowser().isChromium())) {
             // headless Chromium takes its size from --window-size; others are sized here
@@ -151,5 +155,22 @@ public final class DriverFactory {
     private static boolean runningAsRootOnLinux() {
         return System.getProperty("os.name", "").toLowerCase(java.util.Locale.ROOT).contains("linux")
                 && "root".equals(System.getProperty("user.name"));
+    }
+
+    /**
+     * Adds a fix to the most common start-up failure on Linux: Ubuntu 23.10
+     * and newer block the Chromium sandbox for browsers without an AppArmor
+     * profile, and the browser exits at once.
+     */
+    private static RuntimeException explain(DriverConfig config, org.openqa.selenium.SessionNotCreatedException e) {
+        String message = String.valueOf(e.getMessage());
+        boolean linux = System.getProperty("os.name", "").toLowerCase(java.util.Locale.ROOT).contains("linux");
+        if (linux && config.getBrowser().isChromium() && message.contains("instance exited")) {
+            return new org.openqa.selenium.SessionNotCreatedException(config.getBrowser()
+                    + " exited at start-up. On Ubuntu 23.10 and newer this is usually AppArmor blocking the browser "
+                    + "sandbox. On CI run 'sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0' before the "
+                    + "tests; on your own machine install the browser's AppArmor profile. Original error: " + message);
+        }
+        return e;
     }
 }

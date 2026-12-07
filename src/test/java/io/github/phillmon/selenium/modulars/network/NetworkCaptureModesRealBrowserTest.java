@@ -56,6 +56,9 @@ public class NetworkCaptureModesRealBrowserTest {
 
     @DataProvider
     public Object[][] modes() {
+        if (driver == null) {
+            return new Object[0][];   // the class was skipped, for example on Grid
+        }
         boolean chromium = NetworkCaptures.isChromiumDriver(driver);
         return chromium
                 ? new Object[][]{{NetworkCaptures.Mode.CDP}, {NetworkCaptures.Mode.BIDI}, {NetworkCaptures.Mode.IN_PAGE}, {NetworkCaptures.Mode.AUTO}}
