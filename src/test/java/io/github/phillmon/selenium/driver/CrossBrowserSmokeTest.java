@@ -46,10 +46,13 @@ public class CrossBrowserSmokeTest {
         WebDriver driver = SolidDriver.get();
         driver.get(PAGE);
         try (NetworkCapture capture = NetworkCaptures.open(driver, NetworkCaptures.Mode.IN_PAGE)) {
-            // a blob: url is same-origin in every browser; Firefox restricts fetching data: urls from data: pages
+            // The page itself must make the call, as real apps do: Firefox runs WebDriver scripts in an
+            // isolated sandbox, so a fetch called directly from executeScript would bypass the page.
             ((JavascriptExecutor) driver).executeScript(
-                    "var u = URL.createObjectURL(new Blob(['{\"ok\":true}'], {type: 'application/json'}));"
-                    + "fetch(u).then(r => r.text());");
+                    "var b = document.createElement('button'); b.id = 'sg-go'; b.textContent = 'go';"
+                    + "b.setAttribute('onclick', \"fetch('data:application/json,%7B%22ok%22%3Atrue%7D').then(r => r.text())\");"
+                    + "document.body.appendChild(b);");
+            driver.findElement(org.openqa.selenium.By.id("sg-go")).click();
             Optional<CapturedExchange> seen = Optional.empty();
             for (int i = 0; i < 20 && seen.isEmpty(); i++) {
                 Thread.sleep(100);
