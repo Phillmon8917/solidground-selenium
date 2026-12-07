@@ -7,6 +7,7 @@ on:
 
 permissions:
   contents: read
+  checks: write
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -21,8 +22,8 @@ jobs:
       matrix:
         java: [17, 21]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: ${{ matrix.java }}
@@ -39,14 +40,22 @@ jobs:
       matrix:
         browser: [chrome, firefox, edge]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: 21
           cache: maven
       - name: Run browser tests
         run: mvn -B -ntp test -Dgroups=browser -Dsolidground.browser=${{ matrix.browser }} -Dsolidground.headless=true
+      - name: Publish test failures
+        if: always()
+        uses: mikepenz/action-junit-report@v5
+        with:
+          report_paths: target/surefire-reports/TEST-*.xml
+          check_name: Test report (${{ matrix.browser }})
+          annotate_only: true
+          detailed_summary: true
 
   grid:
     name: Selenium Grid tests
@@ -59,8 +68,8 @@ jobs:
           - 4444:4444
         options: --shm-size=2g
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: 21
@@ -74,6 +83,14 @@ jobs:
           echo "Grid did not become ready" && exit 1
       - name: Run browser tests on Grid
         run: mvn -B -ntp test -Dgroups=browser -Dsolidground.grid.url=http://localhost:4444 -Dsolidground.browsers=chrome,firefox,edge
+      - name: Publish test failures
+        if: always()
+        uses: mikepenz/action-junit-report@v5
+        with:
+          report_paths: target/surefire-reports/TEST-*.xml
+          check_name: Test report (grid)
+          annotate_only: true
+          detailed_summary: true
 
   dependency-scan:
     name: Dependency vulnerability scan
@@ -82,8 +99,8 @@ jobs:
       contents: read
       security-events: write
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: 21
