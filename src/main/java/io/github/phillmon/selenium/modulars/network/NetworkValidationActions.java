@@ -7,8 +7,9 @@ import org.openqa.selenium.WebDriver;
  * The page-object facing entry point for verifying real network traffic
  * during a test, such as confirming that clicking a button actually sent
  * the expected request and got back the expected response. Wraps
- * NetworkResponseValidator, which does the actual work of listening to
- * Chrome DevTools.
+ * NetworkResponseValidator, which records traffic in Chrome, Edge, Firefox
+ * and Safari, locally or on a Selenium Grid, choosing Chrome DevTools,
+ * WebDriver BiDi or an in-page recorder for each browser.
  */
 public class NetworkValidationActions {
     private final WebDriver driver;
@@ -16,21 +17,18 @@ public class NetworkValidationActions {
 
     /**
      * Creates the network validation actions for the given driver. The
-     * DevTools session itself is not opened here: it is deferred until the
-     * first call that actually needs to validate network traffic, so a
-     * page object that never uses network validation never pays for a CDP
-     * session and does not require a Chrome-backed driver.
+     * network capture is not opened here: it is deferred until the first
+     * call that actually needs to validate network traffic, so a page
+     * object that never uses network validation never pays for it.
      *
-     * @param driver the Chrome-backed WebDriver to record network traffic for
+     * @param driver the WebDriver to record network traffic for, any browser
      */
     public NetworkValidationActions(WebDriver driver) {
         this.driver = driver;
     }
 
     /**
-     * Returns the DevTools-backed validator, opening its CDP session on
-     * first use. Expects a Chrome-backed WebDriver, since network
-     * recording relies on Chrome's DevTools protocol.
+     * Returns the validator, opening its network capture on first use.
      */
     private NetworkResponseValidator validator() {
         NetworkResponseValidator result = validator;
@@ -38,7 +36,7 @@ public class NetworkValidationActions {
             synchronized (this) {
                 result = validator;
                 if (result == null) {
-                    LoggerUtil.info("Opening DevTools session for network validation");
+                    LoggerUtil.info("Opening network capture for network validation");
                     result = new NetworkResponseValidator(driver);
                     validator = result;
                 }
@@ -81,7 +79,7 @@ public class NetworkValidationActions {
     }
 
     /**
-     * Closes the underlying DevTools session, if one was ever opened. Call
+     * Closes the underlying network capture, if one was ever opened. Call
      * this once network validation is no longer needed for the current
      * browser session. Safe to call even if no network validation method
      * was ever used, since no session would have been opened.

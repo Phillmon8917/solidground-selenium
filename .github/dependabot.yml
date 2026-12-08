@@ -1,0 +1,15 @@
+version: 2
+updates:
+  - package-ecosystem: maven
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      selenium:
+        patterns: ["org.seleniumhq.selenium:*"]
+      poi:
+        patterns: ["org.apache.poi:*"]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly

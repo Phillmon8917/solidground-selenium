@@ -26,6 +26,7 @@ import static org.testng.Assert.assertTrue;
  * the retention bookkeeping compiles), and that both retention policies
  * behave correctly against genuine recordings.
  */
+@Test(groups = "browser")
 public class VideoRecorderRealBrowserTest {
     private WebDriver driver;
     private Path outputDirectory;

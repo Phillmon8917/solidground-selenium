@@ -12,7 +12,7 @@ which supplies `download`, `readText`, and the `assert*` methods.
 - [AbstractDocumentReaderActions](../AbstractDocumentReaderActions.md) — parent class supplying the download/read/assert methods.
 - [DocumentSource](../DocumentSource.md) — describes where the PDF comes from.
 - [ReaderException](../ReaderException.md) — thrown by `getPageCount` if the file can't be read.
-- [ReaderActionsContainer](../../../base/ReaderActionsContainer.md) — exposes this as `modulars.reader.pdfActions`.
+- [ReaderActionsContainer](../../../base/ReaderActionsContainer.md) — exposes this as `modulars.reader.pdfActions()`.
 
 ## Usage example
 
@@ -20,10 +20,10 @@ which supplies `download`, `readText`, and the `assert*` methods.
 DocumentSource invoice = DocumentSource.fromNewTab(() ->
         modulars.elementActions.click(downloadInvoiceLink, "download invoice link", "downloadInvoice"));
 
-modulars.reader.pdfActions.assertContainsText(invoice, "Invoice Total", "downloadInvoice");
+modulars.reader.pdfActions().assertContainsText(invoice, "Invoice Total", "downloadInvoice");
 
-Path file = modulars.reader.pdfActions.download(invoice, "downloadInvoice");
-int pages = modulars.reader.pdfActions.getPageCount(file, "downloadInvoice");
+Path file = modulars.reader.pdfActions().download(invoice, "downloadInvoice");
+int pages = modulars.reader.pdfActions().getPageCount(file, "downloadInvoice");
 ```
 
 ## Constructor

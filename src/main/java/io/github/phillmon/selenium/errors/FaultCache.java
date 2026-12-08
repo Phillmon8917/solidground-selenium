@@ -1,7 +1,6 @@
 package io.github.phillmon.selenium.errors;
 
 import java.util.Collections;
-import java.util.IdentityHashMap;
 import java.util.Set;
 
 /**
@@ -11,8 +10,13 @@ import java.util.Set;
  * memory for as long as the test process runs.
  */
 final class FaultCache {
+    // Weak keys let failures that are no longer referenced be garbage
+    // collected, so long or parallel runs do not keep every exception
+    // (and everything its stack refers to) in memory until the JVM exits.
+    // WeakHashMap compares with equals(), which Throwable leaves as
+    // identity, so behaviour matches the previous identity set.
     private static final Set<Throwable> reported =
-            Collections.synchronizedSet(Collections.newSetFromMap(new IdentityHashMap<>()));
+            Collections.synchronizedSet(Collections.newSetFromMap(new java.util.WeakHashMap<>()));
 
     private FaultCache() {
     }

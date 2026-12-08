@@ -1,12 +1,10 @@
 package io.github.phillmon.selenium.errors;
 
 import io.github.phillmon.selenium.utils.logging.LoggerUtil;
-import io.qameta.allure.Allure;
 import org.openqa.selenium.OutputType;
 import org.openqa.selenium.TakesScreenshot;
 import org.openqa.selenium.WebDriver;
 
-import java.io.ByteArrayInputStream;
 import java.util.List;
 
 /**
@@ -145,9 +143,12 @@ public final class SafeStep {
             return;
         }
         try {
+            if (!io.github.phillmon.selenium.utils.features.Features.ALLURE.isPresent()) {
+                return;
+            }
             byte[] screenshot = capture.getScreenshotAs(OutputType.BYTES);
-            Allure.addAttachment(label + " - failure screenshot", "image/png",
-                    new ByteArrayInputStream(screenshot), "png");
+            io.github.phillmon.selenium.utils.logging.AllureReporter.attachPng(
+                    label + " - failure screenshot", screenshot);
         } catch (Exception screenshotError) {
             LoggerUtil.warning(label + " - unable to capture failure screenshot: "
                     + FaultAnalyzer.getMessage(screenshotError));

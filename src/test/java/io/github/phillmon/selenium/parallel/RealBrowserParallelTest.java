@@ -26,6 +26,7 @@ import static org.testng.Assert.assertEquals;
  * global/static browser state and that many Chrome sessions can be
  * driven side by side without interfering with each other.
  */
+@Test(groups = "browser")
 public class RealBrowserParallelTest {
     private static final int BROWSER_COUNT = 4;
 

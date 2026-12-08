@@ -130,7 +130,7 @@ public class ElementActions {
         element.clear();
         element.sendKeys(text);
         LoggerUtil.info(methodName + " typed text into element: " + target(elementName, locator)
-                + " with value: " + mask(text, sensitive));
+                + " with value: " + mask(text, sensitive || isSecretField(element)));
     }
 
     /**
@@ -208,7 +208,7 @@ public class ElementActions {
             sleep(delayBetweenKeys);
         }
         LoggerUtil.info(methodName + " typed text sequentially into element: " + target(elementName, locator)
-                + " with value: " + mask(text, sensitive));
+                + " with value: " + mask(text, sensitive || isSecretField(element)));
     }
 
     /**
@@ -243,7 +243,7 @@ public class ElementActions {
         WebElement element = waitForVisible(locator, elementName, methodName);
         element.sendKeys(text);
         LoggerUtil.info(methodName + " appended text to element: " + target(elementName, locator)
-                + " with value: " + mask(text, sensitive));
+                + " with value: " + mask(text, sensitive || isSecretField(element)));
     }
 
     /**
@@ -623,6 +623,28 @@ public class ElementActions {
      */
     private String mask(String value, boolean sensitive) {
         return sensitive ? "*******" : value;
+    }
+
+    /**
+     * Works out whether an input holds a secret even when the caller did
+     * not mark the text as sensitive, so a password typed through the
+     * short typeText overloads never reaches the logs or reports in plain
+     * text. Treats password inputs, and inputs whose autocomplete hint
+     * names a password or one-time code, as secret. Fails safe: if the
+     * attributes cannot be read, the value is treated as secret.
+     */
+    private boolean isSecretField(WebElement element) {
+        try {
+            String type = element.getDomAttribute("type");
+            if (type != null && type.equalsIgnoreCase("password")) {
+                return true;
+            }
+            String autocomplete = element.getDomAttribute("autocomplete");
+            return autocomplete != null
+                    && autocomplete.toLowerCase(java.util.Locale.ROOT).matches(".*(password|one-time-code).*");
+        } catch (RuntimeException e) {
+            return true;
+        }
     }
 
     /**

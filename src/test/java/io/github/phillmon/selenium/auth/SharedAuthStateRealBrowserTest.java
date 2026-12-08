@@ -39,6 +39,7 @@ import static org.testng.Assert.assertTrue;
  * browser skip the login form, multiple profiles stay independent, and
  * concurrent callers for the same profile only log in once.
  */
+@Test(groups = "browser")
 public class SharedAuthStateRealBrowserTest {
     private static HttpServer server;
     private static String appUrl;

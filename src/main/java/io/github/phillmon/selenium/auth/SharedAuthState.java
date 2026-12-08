@@ -29,6 +29,7 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 public final class SharedAuthState {
     private static final ConcurrentHashMap<String, AuthSnapshot> snapshots = new ConcurrentHashMap<>();
+    private static final ConcurrentHashMap<String, Object> LOCKS = new ConcurrentHashMap<>();
 
     private SharedAuthState() {
     }
@@ -117,15 +118,25 @@ public final class SharedAuthState {
             throw new IllegalArgumentException("loginFlow must not be null");
         }
 
-        boolean[] performedLogin = {false};
-        AuthSnapshot snapshot = snapshots.computeIfAbsent(profile, key -> {
-            performedLogin[0] = true;
-            loginFlow.run();
-            LoggerUtil.info("Logged in and saved shared auth state for profile '" + key + "'");
-            return AuthSnapshot.capture(driver);
-        });
+        // One lock per profile: the first thread logs in while others that
+        // need the same profile wait, and threads using different profiles
+        // never block each other. The login runs outside the map's own
+        // locking, so a slow login cannot stall unrelated map operations.
+        Object lock = LOCKS.computeIfAbsent(profile, key -> new Object());
+        AuthSnapshot snapshot;
+        boolean performedLogin = false;
+        synchronized (lock) {
+            snapshot = snapshots.get(profile);
+            if (snapshot == null) {
+                loginFlow.run();
+                snapshot = AuthSnapshot.capture(driver);
+                snapshots.put(profile, snapshot);
+                performedLogin = true;
+                LoggerUtil.info("Logged in and saved shared auth state for profile '" + profile + "'");
+            }
+        }
 
-        if (!performedLogin[0]) {
+        if (!performedLogin) {
             if (landingUrl != null) {
                 driver.get(landingUrl);
             }

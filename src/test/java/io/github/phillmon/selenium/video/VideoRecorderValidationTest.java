@@ -22,8 +22,10 @@ public class VideoRecorderValidationTest {
             new VideoRecorder(notChrome);
             fail("expected a VideoRecordingException for a non-Chrome driver");
         } catch (VideoRecordingException expected) {
-            assertTrue(expected.getMessage().contains("ChromeDriver"),
-                    "the error should explain that video recording needs a ChromeDriver");
+            assertTrue(expected.getMessage().contains("Chromium"),
+                    "the error should explain that in-process recording needs Chrome or Edge");
+            assertTrue(expected.getMessage().contains("recordVideoOnGrid"),
+                    "the error should point Firefox and Safari users to Grid recording");
         }
     }
 
