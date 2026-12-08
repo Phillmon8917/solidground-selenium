@@ -250,6 +250,7 @@
                             <formats>
                                 <format>HTML</format>
                                 <format>SARIF</format>
+                                <format>JSON</format>
                             </formats>
                         </configuration>
                         <executions>

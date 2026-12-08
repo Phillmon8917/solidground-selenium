@@ -115,7 +115,11 @@ public final class NetworkCaptures {
 
     private static boolean hasBidi(WebDriver driver) {
         try {
-            return driver instanceof HasBiDi bidi && bidi.maybeGetBiDi().isPresent();
+            if (!(driver instanceof HasBiDi bidi)) {
+                return false;
+            }
+            bidi.getBiDi();
+            return true;
         } catch (RuntimeException | LinkageError e) {
             return false;
         }

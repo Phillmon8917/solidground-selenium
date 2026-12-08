@@ -26,7 +26,7 @@ final class BidiNetworkCapture implements NetworkCapture {
         network.onResponseCompleted(details -> {
             String id = details.getRequest().getRequestId();
             exchanges.put(id, new CapturedExchange(id, details.getResponseData().getUrl(),
-                    details.getRequest().getMethod(), (int) details.getResponseData().getStatus()));
+                    details.getRequest().getMethod(), details.getResponseData().getStatus()));
         });
     }
 

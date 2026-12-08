@@ -112,12 +112,25 @@ jobs:
           distribution: temurin
           java-version: 21
           cache: maven
+      - name: Cache the vulnerability database
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/org/owasp/dependency-check-data
+          key: nvd-${{ github.run_id }}
+          restore-keys: nvd-
       - name: OWASP Dependency-Check
         env:
           NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
         run: mvn -B -ntp -Psecurity -DskipTests verify
+      - name: List vulnerabilities found
+        if: always()
+        run: |
+          f=target/dependency-check-report.json
+          [ -f "$f" ] || { echo "No report produced"; exit 0; }
+          jq -r '.dependencies[] | select(.vulnerabilities) | .fileName as $file | .vulnerabilities[]
+            | "::error title=\(.name) (\(.severity))::\($file): \(.description | gsub("[\r\n]+"; " ") | .[0:300])"' "$f"
       - name: Upload results to GitHub code scanning
         if: always()
-        uses: github/codeql-action/upload-sarif@v3
+        uses: github/codeql-action/upload-sarif@v4
         with:
           sarif_file: target/dependency-check-report.sarif
